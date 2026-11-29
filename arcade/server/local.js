@@ -12,11 +12,21 @@ export function localDatabase() {
     if (!sql.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='players'").get()) {
       sql.exec(readFileSync(path.join(process.cwd(),"drizzle","0000_arcade.sql"),"utf8"));
     }
+    if (!sql.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='accounts'").get()) {
+      sql.exec(readFileSync(path.join(process.cwd(),"drizzle","0001_accounts_shop.sql"),"utf8"));
+    }
     sql.exec("COMMIT");
   } catch (error) { sql.exec("ROLLBACK"); throw error; }
   return globalThis.wallKickersDatabase = {
     first: (query,values)=>sql.prepare(query).get(...values),
     all: (query,values)=>sql.prepare(query).all(...values),
-    run: (query,values)=>sql.prepare(query).run(...values)
+    run: (query,values)=>sql.prepare(query).run(...values),
+    batch(statements) {
+      sql.exec("BEGIN IMMEDIATE");
+      try {
+        for(const [query,values] of statements)sql.prepare(query).run(...values);
+        sql.exec("COMMIT");
+      } catch(error){sql.exec("ROLLBACK"); throw error;}
+    }
   };
 }

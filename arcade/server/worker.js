@@ -20,8 +20,9 @@ export default {
     const db = {
       first:(sql,params)=>query(sql,params).first(),
       all:async(sql,params)=>(await query(sql,params).all()).results,
-      run:(sql,params)=>query(sql,params).run()
+      run:(sql,params)=>query(sql,params).run(),
+      batch:statements=>env.DB.batch(statements.map(([sql,params])=>query(sql,params)))
     };
-    return gameApi(request,db);
+    return gameApi(request,db,env,request.headers.get("cf-connecting-ip")||"unknown");
   }
 };
